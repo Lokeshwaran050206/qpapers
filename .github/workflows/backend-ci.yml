@@ -16,6 +16,25 @@ jobs:
   test-backend:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: qpapers_test
+          POSTGRES_USER: qpapers
+          POSTGRES_PASSWORD: qpapers
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qpapers -d qpapers_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://qpapers:qpapers@localhost:5432/qpapers_test
+
     defaults:
       run:
         working-directory: backend
@@ -33,6 +52,9 @@ jobs:
 
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+
+      - name: Apply database migrations
+        run: alembic upgrade head
 
       - name: Run tests
         run: pytest
